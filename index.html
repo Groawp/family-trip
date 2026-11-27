@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8fdcff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chuyến đi">
+<title>SoCal Family Trip 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<style>
+/* Layout: a sunny postcard header with a smiling sun and waves, chunky rounded tabs, days as a bubbly timeline, stops as soft candy-colored pills that open a detail sheet. */
+:root{
+  --bg:#fffaf0; --surface:#ffffff; --surface-2:#fff1d6;
+  --fg:#3b2f4a; --muted:#7c6f8c; --line:#f3e3c3;
+  --sky:#5ec8f2; --sky-deep:#1d8fc4; --sun:#ffd23f; --pink:#ff7aa8; --pink-soft:#ffe3ee;
+  --mint:#5fd3a7; --mint-soft:#dcf7ec; --sd:#7b8cff; --sd-soft:#e6e9ff;
+  --ocean:#1d8fc4; --ocean-ink:#ffffff; --citrus:#ff7aa8; --citrus-soft:#fff3c9;
+  --oc-soft:#dcf7ec; --warn-soft:#fff3c9; --warn:#a86a00; --danger:#e0446a;
+  --shadow:0 4px 0 #f1dcb3;
+  --display:"Baloo 2", "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif;
+  --body:"Nunito", "Trebuchet MS", system-ui, sans-serif;
+  --r:18px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;
+  background-image:radial-gradient(circle at 1px 1px, var(--line) 1.5px, transparent 0);background-size:22px 22px}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+
+.pass{background:linear-gradient(180deg,#8fdcff 0%,#c9f0ff 100%);color:#2b2140;border-radius:28px;padding:24px 22px 64px;display:grid;gap:14px;position:relative;overflow:hidden;box-shadow:0 6px 0 #7cc6e6}
+.pass .sun{position:absolute;right:18px;top:16px;width:92px;height:92px;z-index:0}
+.pass .waves{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:56px;z-index:0}
+.pass > *:not(.sun):not(.waves){position:relative;z-index:1}
+.pass .eyebrow{font-size:13px;letter-spacing:.04em;font-weight:800;color:#1d6f99;background:#ffffffb3;justify-self:start;padding:3px 12px;border-radius:999px}
+.pass h1{font-size:clamp(30px,6vw,44px);max-width:13ch;color:#2b2140}
+.pass h1 em{font-style:normal;color:#ff5f95}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{display:grid;gap:0;background:#ffffffd9;border-radius:16px;padding:6px 12px}
+.fact b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6c5f80;font-weight:800}
+.fact span{font-weight:700;font-variant-numeric:tabular-nums;color:#2b2140}
+.ph{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#ffe27a;color:#7a4b00;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.pass .edit{justify-self:start;background:#ff7aa8;border:none;color:#fff;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:800;box-shadow:0 3px 0 #d9548a}
+.pass .edit:active{transform:translateY(2px);box-shadow:0 1px 0 #d9548a}
+
+.tabs{display:flex;gap:8px;margin:22px 0 16px;overflow-x:auto;padding-bottom:4px}
+.tabs a{padding:9px 16px;text-decoration:none;color:var(--muted);font-weight:800;border-radius:999px;background:var(--surface);border:2px solid var(--line);white-space:nowrap}
+.tabs a[aria-current="page"]{color:#2b2140;background:var(--sun);border-color:var(--sun);box-shadow:0 3px 0 #e0b21c}
+.status{font-size:14px;color:var(--muted);margin:0 0 12px}
+.status.warn{background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:14px;font-weight:600}
+
+.day{display:grid;grid-template-columns:64px 1fr;gap:0 14px;margin-bottom:6px}
+.daydate{text-align:center;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:6px 0;align-self:start;box-shadow:var(--shadow)}
+.day:nth-child(4n+1) .daydate{border-color:var(--pink)}
+.day:nth-child(4n+2) .daydate{border-color:var(--sky)}
+.day:nth-child(4n+3) .daydate{border-color:var(--mint)}
+.day:nth-child(4n+4) .daydate{border-color:var(--sun)}
+.daydate .dow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.daydate .num{font-family:var(--display);font-size:28px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.daydate .mon{font-size:12px;color:var(--muted);font-weight:700}
+.daybody{border-left:3px dotted var(--line);padding:4px 0 20px 16px;min-width:0}
+.dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.dayhead h2{font-size:20px}
+.dayhead .addhere{background:var(--mint-soft);border:none;color:var(--fg);font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px}
+.stops{display:grid;gap:10px}
+.stop{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;background:var(--surface);border:2px solid var(--line);border-radius:var(--r);padding:10px 14px;box-shadow:var(--shadow)}
+.stop:hover{border-color:var(--pink);transform:translateY(-1px)}
+.stopwrap{display:flex;gap:6px;align-items:stretch}
+.stopwrap .stop{flex:1;min-width:0}
+.grip{flex:none;width:36px;border:2px dashed var(--line);background:var(--surface);border-radius:14px;color:var(--muted);font-size:20px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.grip:active{cursor:grabbing}
+.dragging-src{opacity:.35}
+.ghost{position:fixed;z-index:30;pointer-events:none;transform:rotate(-2deg) scale(1.02);box-shadow:0 12px 24px rgba(43,33,64,.25);border-radius:var(--r);opacity:.95}
+.drop-on{background:var(--pink-soft);border-radius:18px;outline:3px dashed var(--pink);outline-offset:2px}
+.daybody,.unsched{transition:background .1s}
+.draghint{font-size:13px;color:var(--muted);font-weight:700;margin:0 0 10px}
+body.is-dragging{user-select:none;-webkit-user-select:none}
+.stop .time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:62px;font-weight:700}
+.stop .t{font-weight:800;display:block}
+.stop .meta{font-size:13px;color:var(--muted)}
+.empty{font-size:14px;color:var(--muted);padding:8px 14px;background:var(--surface);border:2px dashed var(--line);border-radius:var(--r)}
+.area{font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.area.oc{background:var(--mint-soft);color:var(--fg)}
+.area.la{background:var(--citrus-soft);color:var(--fg)}
+.area.sd{background:var(--sd-soft);color:var(--fg)}
+.area.other{background:var(--surface-2);color:var(--fg)}
+.unsched h2{font-size:20px;margin:18px 0 8px}
+
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-size:14px;font-weight:800;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--pink);color:#fff;border-color:var(--pink);box-shadow:0 3px 0 #d9548a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{display:grid;gap:6px;align-content:start;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow)}
+.card:hover{border-color:var(--sky);transform:translateY(-2px) rotate(-.4deg)}
+.card .ico{font-size:28px;line-height:1}
+.card h3{font-size:20px}
+.card .row{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.card .drive{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700}
+.card .added{font-size:13px;font-weight:800;color:var(--fg);background:var(--mint-soft);border-radius:999px;padding:2px 10px;justify-self:start}
+.toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.toolbar input{flex:1 1 200px;min-width:0;border-radius:999px;padding-left:16px}
+.toolbar .btn{flex:none}
+.family{font-size:11px;font-weight:800;background:var(--pink-soft);color:var(--fg);border-radius:999px;padding:2px 9px}
+.check{display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--pink)}
+.count{color:var(--muted);font-size:14px;font-weight:700;margin:0 0 6px}
+.region-h{font-size:26px;margin:22px 0 2px}
+.region-sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+
+form.stack{display:grid;gap:14px;max-width:560px;background:var(--surface);border:2px solid var(--line);border-radius:24px;padding:20px;box-shadow:var(--shadow)}
+.field{display:grid;gap:4px}
+.field label{font-size:14px;font-weight:800}
+.field small{color:var(--muted);font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input,select,textarea{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:9px 12px;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--sky);outline:none}
+textarea{min-height:80px;resize:vertical}
+.btn{background:var(--sky-deep);color:#fff;border:none;border-radius:999px;padding:10px 20px;font-weight:800;box-shadow:0 3px 0 #14688f}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #14688f}
+.btn.alt{background:var(--surface-2);color:var(--fg);box-shadow:none}
+.btn.danger{background:transparent;color:var(--danger);border:2px solid var(--danger);box-shadow:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+
+dialog{border:none;border-radius:26px;padding:0;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);background:var(--surface);color:var(--fg);box-shadow:0 8px 0 var(--pink)}
+dialog::backdrop{background:rgba(43,33,64,.45)}
+.sheet{padding:22px;display:grid;gap:12px}
+.sheet h2{font-size:28px}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:14px;font-weight:600}
+.sheet p{margin:0}
+.sheet dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.sheet dt{color:var(--muted);font-weight:800}
+.sheet dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.sheet a{color:var(--sky-deep);font-weight:800}
+.tip{background:var(--citrus-soft);border-radius:16px;padding:10px 14px;font-size:14px}
+.close{justify-self:end;background:var(--pink-soft);border:none;font-size:20px;line-height:1;color:var(--fg);margin:-8px -6px -10px 0;width:34px;height:34px;border-radius:50%}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--pink);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:800;z-index:20;box-shadow:0 4px 0 #d9548a}
+@media (max-width:520px){.day{grid-template-columns:52px 1fr;gap:0 10px}.daydate .num{font-size:22px}.two{grid-template-columns:1fr}.stop{grid-template-columns:1fr auto}.stop .time{grid-column:1/-1;min-width:0}.pass .sun{width:64px;height:64px}}
+@media (prefers-reduced-motion:no-preference){.card,.stop,.btn,.chip{transition:transform .15s,border-color .15s}
+  .pass .sun .rays{transform-origin:50px 50px;animation:spin 30s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+
+/* Phone layout: thumb-friendly bottom tab bar, bottom-sheet dialogs, 44px+ tap targets, swipeable filter rows. */
+.tabs .ti{display:none}
+@media (max-width:640px){
+  .wrap{padding-block:12px calc(96px + env(safe-area-inset-bottom,0px))}
+  .pass{padding:18px 16px 56px;border-radius:24px;gap:12px}
+  .pass h1{font-size:30px;max-width:10ch}
+  .pass .eyebrow{font-size:12px;max-width:calc(100% - 64px)}
+  .pass .sun{right:10px;top:10px}
+  .facts .fact b{font-size:10px}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fact{padding:6px 10px;min-width:0}
+  .fact span{font-size:14px;overflow-wrap:anywhere}
+  .ph{margin-left:0;display:table;margin-top:2px}
+  .pass .edit{min-height:44px;padding:8px 18px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;gap:4px;justify-content:space-around;
+    background:var(--surface);border-top:2px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -4px 16px rgba(43,33,64,.12);
+    padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px));overflow:visible}
+  .tabs a{flex:1;display:grid;justify-items:center;gap:0;padding:6px 4px;border:none;background:none;font-size:12px;min-height:52px;border-radius:16px}
+  .tabs a[aria-current="page"]{box-shadow:none}
+  .tabs .ti{display:block;font-size:22px;line-height:1.2}
+  .tabs a[hidden]{display:none}
+  .filters{flex-wrap:nowrap;overflow-x:auto;margin-left:-16px;margin-right:-16px;padding:2px 16px 6px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{min-height:40px;white-space:nowrap;flex:none}
+  .dayhead .addhere{min-height:40px;padding:6px 14px}
+  .stop{grid-template-columns:1fr auto;gap:4px 10px;padding:12px 14px;min-height:56px}
+  .stop .time{grid-column:1/-1;min-width:0;font-size:12px}
+  .stop .meta{display:block;overflow-wrap:anywhere}
+  .card{padding:14px;gap:4px}
+  .card h3{font-size:19px}
+  .btn{min-height:48px;padding:12px 20px}
+  .actions .btn{flex:1}
+  input,select,textarea{min-height:46px;font-size:16px}
+  form.stack{padding:16px;border-radius:20px}
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:26px 26px 0 0;max-height:88vh;box-shadow:0 -6px 0 var(--pink)}
+  dialog .sheet{padding:18px max(18px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px))}
+  dialog .sheet::before{content:"";justify-self:center;width:44px;height:5px;border-radius:999px;background:var(--line);margin:-6px 0 -4px}
+  .sheet h2{font-size:24px}
+  .close{width:40px;height:40px}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);text-align:center}
+}
+
+.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-left,0px)) 24px max(16px,env(safe-area-inset-right,0px))}
+.gate .card2{width:min(420px,100%);background:var(--surface);border:2px solid var(--line);border-radius:26px;padding:24px;display:grid;gap:14px;box-shadow:0 6px 0 var(--pink)}
+.gate h1{font-family:var(--display);font-size:30px;margin:0}
+.gate p{margin:0;color:var(--muted)}
+.gate .err{color:var(--danger);font-weight:700}
+.gate .ok{color:var(--fg);background:var(--mint-soft);border-radius:14px;padding:10px 12px;font-weight:700}
+.logout{background:transparent;border:none;color:#1d6f99;font-weight:800;font-size:13px;justify-self:end;padding:4px 0;margin-top:-6px}
+</style>
+
+
+<div class="gate" id="gate">
+  <form class="card2" id="loginForm">
+    <h1>Chuyến đi gia đình ☀️</h1>
+    <p id="gateMsg">Nhập email của bạn. Chúng tôi sẽ gửi một đường link để đăng nhập, không cần mật khẩu.</p>
+    <div class="field"><label for="g-email">Email</label><input id="g-email" type="email" required autocomplete="email" placeholder="ten@gmail.com"></div>
+    <button class="btn" type="submit" id="g-send">Gửi link đăng nhập</button>
+    <p id="gateNote" hidden></p>
+  </form>
+</div>
+<div class="wrap">
+  <header class="pass" aria-label="Tóm tắt chuyến đi">
+    <svg class="sun" viewBox="0 0 100 100" aria-hidden="true"><g class="rays" stroke="#ffb703" stroke-width="6" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="16"/><line x1="50" y1="84" x2="50" y2="96"/><line x1="4" y1="50" x2="16" y2="50"/><line x1="84" y1="50" x2="96" y2="50"/><line x1="17" y1="17" x2="26" y2="26"/><line x1="74" y1="74" x2="83" y2="83"/><line x1="83" y1="17" x2="74" y2="26"/><line x1="26" y1="74" x2="17" y2="83"/></g><circle cx="50" cy="50" r="27" fill="#ffd23f"/><circle cx="41" cy="46" r="3" fill="#3b2f4a"/><circle cx="59" cy="46" r="3" fill="#3b2f4a"/><path d="M40 56 Q50 65 60 56" stroke="#3b2f4a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="35" cy="56" r="4" fill="#ff9ec0"/><circle cx="65" cy="56" r="4" fill="#ff9ec0"/></svg>
+    <svg class="waves" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 Q25 8 50 22 T100 22 T150 22 T200 22 T250 22 T300 22 T350 22 T400 22 V56 H0Z" fill="#5ec8f2"/><path d="M0 36 Q25 24 50 36 T100 36 T150 36 T200 36 T250 36 T300 36 T350 36 T400 36 V56 H0Z" fill="#ffe7a8"/></svg>
+    <div class="eyebrow">Chuyến đi gia đình · Orange County &amp; San Diego</div>
+    <h1>Chào mừng đến <em>California</em> đầy nắng!</h1>
+    <div class="facts" id="facts"></div>
+    <button class="edit" id="editTrip" type="button">Sửa thông tin chuyến đi</button>
+    <button class="logout" id="logout" type="button" hidden>Đăng xuất</button>
+  </header>
+
+  <nav class="tabs" aria-label="Mục">
+    <a href="#itinerary" data-view="itinerary"><span class="ti" aria-hidden="true">🗓️</span>Lịch trình</a>
+    <a href="#explore" data-view="explore"><span class="ti" aria-hidden="true">🌴</span>Nơi nên đi</a>
+    <a href="#add" data-view="add"><span class="ti" aria-hidden="true">➕</span>Thêm điểm đến</a>
+  </nav>
+
+  <p class="status" id="status">Đang tải lịch trình…</p>
+
+  <section id="view-itinerary"></section>
+  <section id="view-explore" hidden>
+    <div class="toolbar"><input id="q" type="search" placeholder="Tìm địa điểm" aria-label="Tìm địa điểm" autocomplete="off"><button class="btn" type="button" id="newPlace">+ Địa điểm mới</button></div>
+    <div id="exploreList"></div>
+  </section>
+  <section id="view-add" hidden>
+    <form class="stack" id="addForm">
+      <div class="field"><label for="f-title">Tên địa điểm</label><input id="f-title" required maxlength="120" placeholder="VD: Ăn kem ở Balboa Island"></div>
+      <div class="two">
+        <div class="field"><label for="f-day">Ngày</label><select id="f-day"></select></div>
+        <div class="field"><label for="f-time">Giờ</label><input id="f-time" type="time"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="f-area">Khu vực</label><select id="f-area"><option value="oc">Orange County</option><option value="la">Los Angeles</option><option value="sd">San Diego</option><option value="other">Nơi khác</option></select></div>
+        <div class="field"><label for="f-cat">Loại</label><select id="f-cat"></select></div>
+      </div>
+      <div class="field"><label for="f-address">Địa chỉ hoặc thành phố</label><input id="f-address" maxlength="200" placeholder="Dùng để mở bản đồ"></div>
+      <div class="field"><label for="f-desc">Chi tiết</label><textarea id="f-desc" maxlength="1500" placeholder="Nơi này là gì, vì sao mình đi"></textarea></div>
+      <div class="field"><label for="f-notes">Ghi chú gia đình</label><textarea id="f-notes" maxlength="1500" placeholder="Vé, chỗ đậu xe, ai đi, cần mang gì"></textarea></div>
+      <div class="field"><label for="f-link">Trang web</label><input id="f-link" type="url" maxlength="300" placeholder="https://"><small>Không bắt buộc</small></div>
+      <label class="check" id="f-save-row"><input type="checkbox" id="f-save"> Lưu vào danh sách địa điểm để mọi người cùng chọn</label>
+      <div class="actions"><button class="btn" type="submit" id="addSubmit">Thêm vào chuyến đi</button><button class="btn alt" type="button" id="addCancel" hidden>Hủy sửa</button></div>
+    </form>
+  </section>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet" id="sheetBody"></div></dialog>
+<dialog id="tripDlg" aria-labelledby="tripTitle">
+  <form class="sheet" id="tripForm" method="dialog">
+    <h2 id="tripTitle">Thông tin chuyến đi</h2>
+    <div class="two">
+      <div class="field"><label for="t-start">Ngày đến</label><input id="t-start" type="date" required></div>
+      <div class="field"><label for="t-end">Ngày về</label><input id="t-end" type="date" required></div>
+    </div>
+    <div class="two"><div class="field"><label for="t-atime">Giờ đến</label><input id="t-atime" type="time"></div><div class="field"><label for="t-dtime">Giờ khởi hành về</label><input id="t-dtime" type="time"></div></div>
+    <div class="field"><label for="t-stay">Chỗ ở</label><input id="t-stay" maxlength="200"></div>
+    <div class="field"><label for="t-air">Sân bay</label><input id="t-air" maxlength="200"></div>
+    <div class="actions"><button class="btn" type="submit" value="save">Lưu</button><button class="btn alt" type="submit" value="cancel" formnovalidate>Hủy</button></div>
+  </form>
+</dialog>
+<dialog id="placeDlg" aria-labelledby="placeTitle">
+  <form class="sheet" id="placeForm">
+    <h2 id="placeTitle">Địa điểm mới</h2>
+    <div class="field"><label for="pl-title">Tên địa điểm</label><input id="pl-title" required maxlength="120" placeholder="VD: Pirates Dinner Adventure"></div>
+    <div class="two">
+      <div class="field"><label for="pl-area">Khu vực</label><select id="pl-area"><option value="oc">Orange County</option><option value="la">Los Angeles</option><option value="sd">San Diego</option><option value="other">Nơi khác</option></select></div>
+      <div class="field"><label for="pl-cat">Loại</label><select id="pl-cat"></select></div>
+    </div>
+    <div class="field"><label for="pl-address">Địa chỉ hoặc thành phố</label><input id="pl-address" maxlength="200"></div>
+    <div class="field"><label for="pl-drive">Cách chỗ ở bao xa</label><input id="pl-drive" maxlength="60" placeholder="VD: Khoảng 20 phút"></div>
+    <div class="field"><label for="pl-desc">Nơi này là gì?</label><textarea id="pl-desc" maxlength="1500"></textarea></div>
+    <div class="field"><label for="pl-tip">Mẹo</label><textarea id="pl-tip" maxlength="800" placeholder="Giờ nên đi, cần mang gì"></textarea></div>
+    <div class="field"><label for="pl-link">Trang web</label><input id="pl-link" type="url" maxlength="300" placeholder="https://"></div>
+    <div class="actions"><button class="btn" type="submit" id="placeSubmit">Lưu địa điểm</button><button class="btn alt" type="button" id="placeCancel">Hủy</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+const CATS = {food:"Ăn uống", beach:"Biển & thiên nhiên", theme:"Công viên giải trí", culture:"Bảo tàng & lịch sử", shop:"Mua sắm", travel:"Đi lại & chỗ ở", other:"Khác"};
+const ICONS = {food:"🌮", beach:"🏖️", theme:"🎢", culture:"🏛️", shop:"🛍️", travel:"✈️", other:"⭐"};
+const AREAS = {oc:"Orange County", la:"Los Angeles", sd:"San Diego", other:"Nơi khác"};
+const DEFAULT_TRIP = {start:"2027-01-29", end:"2027-02-11", arriveTime:"19:30", departTime:"10:00", who:"", stay:"Nhà Thy, Anaheim 92804", airport:"Sân bay LAX", placeholders:[]};
+document.documentElement.lang = "vi";
+
+// Gợi ý có sẵn. Thời gian lái xe ước tính từ Anaheim, không kẹt xe.
+const SUGGEST = [
+ {id:"s-disney", area:"oc", cat:"theme", title:"Disneyland Resort", address:"1313 Disneyland Dr, Anaheim, CA", drive:"Ngay trung tâm Anaheim",
+  desc:"Hai công viên cạnh nhau: Disneyland Park và Disney California Adventure. Nên dành trọn một ngày cho mỗi công viên.",
+  tip:"Mua vé và đặt chỗ vào công viên trước trên mạng. Các ngày trong tuần đầu tháng Hai thường vắng hơn dịp lễ.", link:"https://disneyland.disney.go.com/"},
+ {id:"s-knotts", area:"oc", cat:"theme", title:"Knott's Berry Farm", address:"8039 Beach Blvd, Buena Park, CA", drive:"Khoảng 15 phút",
+  desc:"Tàu lượn siêu tốc, khu Camp Snoopy cho các bé, cùng bánh boysenberry và gà rán nổi tiếng.", tip:"Lựa chọn thay thế Disney rất tốt, thường xếp hàng ngắn hơn."},
+ {id:"s-laguna", area:"oc", cat:"beach", title:"Laguna Beach & Heisler Park", address:"Heisler Park, Laguna Beach, CA", drive:"Khoảng 35 phút",
+  desc:"Đường đi dạo trên vách đá, các vịnh nhỏ và phòng tranh ở trung tâm. Khi thủy triều xuống sẽ thấy các hồ nước đá bên dưới Heisler Park.",
+  tip:"Xem lịch thủy triều và đến lúc nước ròng để ngắm hải quỳ và cua. Mang giày chống trơn."},
+ {id:"s-newport", area:"oc", cat:"beach", title:"Balboa Island & Newport Harbor", address:"Balboa Island, Newport Beach, CA", drive:"Khoảng 30 phút",
+  desc:"Đi dạo quanh đảo, thử chuối đông lạnh hoặc kem Balboa Bar, rồi đi phà nhỏ sang khu vui chơi Balboa Fun Zone.", tip:"Chuyến phà ngắn, rẻ và trẻ em rất thích."},
+ {id:"s-hb", area:"oc", cat:"beach", title:"Huntington Beach Pier", address:"Main St & PCH, Huntington Beach, CA", drive:"Khoảng 25 phút",
+  desc:"\"Thành phố lướt sóng của Mỹ.\" Đi bộ trên cầu tàu dài, xem lướt sóng, dạo phố Main Street mua sắm và ăn uống.", tip:"Hoàng hôn ở đây rất đẹp. Mang thêm áo khoác vì buổi tối tháng Hai khá lạnh."},
+ {id:"s-crystal", area:"oc", cat:"beach", title:"Crystal Cove State Park", address:"8471 N Coast Hwy, Laguna Beach, CA", drive:"Khoảng 30 phút",
+  desc:"Bãi biển hoang sơ, những căn nhà gỗ cổ và đường mòn ven biển giữa Newport và Laguna.", tip:"Có phí đậu xe theo ngày. Quán Beachcomber nằm ngay trên bãi cát."},
+ {id:"s-dana", area:"oc", cat:"beach", title:"Ngắm cá voi ở Dana Point", address:"Dana Point Harbor, Dana Point, CA", drive:"Khoảng 40 phút",
+  desc:"Mùa đông là mùa cá voi xám di cư, nên đầu tháng Hai rất hợp để đi tàu 2 đến 3 tiếng từ bến cảng.", tip:"Đặt vé trước và mang thuốc chống say sóng cho ai cần."},
+ {id:"s-sjc", area:"oc", cat:"culture", title:"Mission San Juan Capistrano", address:"26801 Ortega Hwy, San Juan Capistrano, CA", drive:"Khoảng 40 phút",
+  desc:"Tu viện Tây Ban Nha lịch sử từ năm 1776, có vườn hoa và tàn tích Nhà thờ Đá Lớn. Dễ kết hợp với Dana Point.", tip:"Sau đó đi bộ sang khu phố cổ Los Rios."},
+ {id:"s-spectrum", area:"oc", cat:"shop", title:"Irvine Spectrum Center", address:"670 Spectrum Center Dr, Irvine, CA", drive:"Khoảng 25 phút",
+  desc:"Trung tâm mua sắm ngoài trời với vòng đu quay khổng lồ, nhiều nhà hàng và vòng ngựa gỗ.", tip:"Hợp cho ngày mưa hoặc buổi tối."},
+ {id:"s-discovery", area:"oc", cat:"culture", title:"Discovery Cube", address:"2500 N Main St, Santa Ana, CA", drive:"Khoảng 15 phút",
+  desc:"Bảo tàng khoa học cho trẻ em tự tay khám phá.", tip:"Hợp nhất với các bé khoảng 3 đến 12 tuổi."},
+ {id:"s-zoo", area:"sd", cat:"theme", title:"San Diego Zoo", address:"2920 Zoo Dr, San Diego, CA", drive:"Khoảng 1 giờ 45 phút",
+  desc:"Sở thú nổi tiếng thế giới trong Balboa Park. Đường nhiều dốc, nên xe buýt tham quan và cáp treo Skyfari rất tiện.", tip:"Đến lúc mở cửa. Rời Orange County sớm để tránh kẹt xe trên I-5."},
+ {id:"s-balboa", area:"sd", cat:"culture", title:"Balboa Park", address:"1549 El Prado, San Diego, CA", drive:"Khoảng 1 giờ 45 phút",
+  desc:"Vườn hoa, kiến trúc kiểu Tây Ban Nha và nhiều bảo tàng dọc đường El Prado. Dễ đi chung với Sở thú.", tip:"Dạo công viên và vườn miễn phí, bảo tàng thu phí riêng."},
+ {id:"s-midway", area:"sd", cat:"culture", title:"USS Midway Museum", address:"910 N Harbor Dr, San Diego, CA", drive:"Khoảng 1 giờ 40 phút",
+  desc:"Tham quan tàu sân bay: sàn đáp, buồng lái và khu ở của thủy thủ. Có kèm thuyết minh âm thanh.", tip:"Dành khoảng 3 tiếng. Seaport Village chỉ cách vài phút đi bộ về phía nam."},
+ {id:"s-lajolla", area:"sd", cat:"beach", title:"La Jolla Cove", address:"1100 Coast Blvd, La Jolla, CA", drive:"Khoảng 1 giờ 30 phút",
+  desc:"Sư tử biển và hải cẩu nằm phơi nắng trên đá, nước trong và đường đi dạo ven biển rất đẹp.", tip:"Giữ khoảng cách với thú. Chỗ đậu xe ít, nên đến sớm."},
+ {id:"s-oldtown", area:"sd", cat:"culture", title:"Old Town San Diego", address:"4002 Wallace St, San Diego, CA", drive:"Khoảng 1 giờ 35 phút",
+  desc:"Công viên lịch sử với các tòa nhà thế kỷ 19 được phục dựng, cửa hàng và nhà hàng Mexico.", tip:"Dạo miễn phí, rất hợp để ăn trưa."},
+ {id:"s-coronado", area:"sd", cat:"beach", title:"Coronado Beach & Hotel del Coronado", address:"1500 Orange Ave, Coronado, CA", drive:"Khoảng 1 giờ 50 phút",
+  desc:"Bãi cát rộng lấp lánh trước khách sạn lịch sử Hotel del Coronado xây năm 1888.", tip:"Lái xe qua cầu Coronado để ngắm cảnh, hoặc đi phà từ trung tâm."},
+ {id:"s-torrey", area:"sd", cat:"beach", title:"Torrey Pines State Natural Reserve", address:"12600 N Torrey Pines Rd, La Jolla, CA", drive:"Khoảng 1 giờ 20 phút",
+  desc:"Đường mòn ngắn qua rừng thông quý hiếm, dẫn ra vách đá nhìn ra biển, có bãi biển bên dưới.", tip:"Đường Guy Fleming Trail ngắn và dễ đi cho mọi lứa tuổi."},
+ {id:"s-legoland", area:"sd", cat:"theme", title:"LEGOLAND California", address:"1 Legoland Dr, Carlsbad, CA", drive:"Khoảng 1 giờ 10 phút",
+  desc:"Công viên giải trí dành cho trẻ khoảng 2 đến 12 tuổi, ở phía bắc quận San Diego.", tip:"Điểm dừng hay trên đường xuống San Diego nếu có các bé đi cùng."},
+ {id:"s-gaslamp", area:"sd", cat:"food", title:"Gaslamp Quarter", address:"Gaslamp Quarter, San Diego, CA", drive:"Khoảng 1 giờ 40 phút",
+  desc:"Khu phố cổ ở trung tâm với rất nhiều nhà hàng, buổi tối rất nhộn nhịp.", tip:"Rất hợp để ăn tối sau khi tham quan tàu Midway."}
+];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => (typeof u === "string" && /^https:\/\//i.test(u)) ? u : "";
+const mapUrl = a => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
+
+function norm(t){
+  const d = {...DEFAULT_TRIP, ...t};
+  const toUTC = x => { const [y,m,dd] = String(x).split("-").map(Number); return Date.UTC(y, m-1, dd); };
+  if(!t || !t.end){ const n = Number(t && t.days) || 12; const e = new Date(toUTC(d.start) + (n-1)*864e5); d.end = e.toISOString().slice(0,10); }
+  d.days = Math.max(1, Math.min(30, Math.round((toUTC(d.end) - toUTC(d.start))/864e5) + 1 || 1));
+  return d;
+}
+let trip = norm(DEFAULT_TRIP);
+let stops = [];
+let places = SUGGEST.slice();
+let placesLoaded = false;
+let editingPlace = null;
+let q = "";
+let store = null;       // {saveStop, deleteStop, saveTrip}
+let canWrite = true;
+let editingId = null;
+let filter = {area:"all", cat:"all"};
+
+const newId = pfx => pfx+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function dayDate(n){
+  const [y,m,d] = trip.start.split("-").map(Number);
+  return new Date(Date.UTC(y, m-1, d + n - 1));
+}
+const fmt = (dt, o) => dt.toLocaleDateString("vi-VN", {timeZone:"UTC", ...o});
+const dotDate = (dt, yr) => dt.getUTCDate()+"."+(dt.getUTCMonth()+1)+(yr?"."+dt.getUTCFullYear():"");
+const dayLabel = (n, long) => fmt(dayDate(n),{weekday: long?"long":"short"})+" "+dotDate(dayDate(n));
+function fmtTime(t){ if(!t) return ""; const [h,m]=t.split(":").map(Number); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
+function isPh(k){ return (trip.placeholders||[]).includes(k); }
+function phTag(k){ return isPh(k) ? '<span class="ph">Tạm đoán</span>' : ""; }
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,2400); }
+function setStatus(msg, warn){ const s=$("#status"); s.textContent=msg||""; s.className="status"+(warn?" warn":""); s.hidden=!msg; }
+
+function renderFacts(){
+  const end = dayDate(trip.days);
+  $("#facts").innerHTML =
+    `<div class="fact"><b>Đến nơi</b><span>${esc(fmtTime(trip.arriveTime)||"Chưa rõ giờ")}, ${esc(fmt(dayDate(1),{weekday:"long"})+" "+dotDate(dayDate(1)))}</span></div>`+
+    `<div class="fact"><b>Về nhà</b><span>${esc(fmtTime(trip.departTime)||"Chưa rõ giờ")}, ${esc(fmt(end,{weekday:"long"})+" "+dotDate(end))}</span></div>`+
+    `<div class="fact"><b>Chỗ ở</b><span>${esc(trip.stay||"Khu Anaheim")}${phTag("stay")}</span></div>`+
+    `<div class="fact"><b>Sân bay</b><span>${esc(trip.airport||"Sân bay LAX")}${phTag("airport")}</span></div>`;
+  $("#editTrip").hidden = !canWrite;
+}
+
+function stopRow(s){
+  const virt = String(s.id).startsWith("__");
+  const btn = stopBtn(s);
+  return canWrite && !virt ? `<div class="stopwrap" data-sid="${esc(s.id)}"><button class="grip" type="button" data-grip="${esc(s.id)}" aria-label="Kéo để đổi ngày">⠿</button>${btn}</div>` : btn;
+}
+function stopBtn(s){
+  return `<button class="stop" type="button" data-open="${esc(s.id)}">
+    <span class="time">${esc(fmtTime(s.time)||"Giờ nào cũng được")}</span>
+    <span><span class="t"><span aria-hidden="true">${ICONS[s.cat]||"⭐"}</span> ${esc(s.title)}</span><span class="meta">${esc(CATS[s.cat]||"Khác")}${s.address?" · "+esc(s.address):""}</span></span>
+    <span class="area ${AREAS[s.area]?esc(s.area):"other"}">${esc(AREAS[s.area]||"Nơi khác")}</span></button>`;
+}
+function sortStops(a,b){ return (a.time||"99").localeCompare(b.time||"99") || String(a.title).localeCompare(String(b.title)); }
+
+function renderItinerary(){
+  let h = "";
+  for(let n=1;n<=trip.days;n++){
+    const dt = dayDate(n), list = stops.filter(s=>s.day===n);
+    if(n===1 && trip.arriveTime) list.push({id:"__arrive", title:"Đến nơi", time:trip.arriveTime, cat:"travel", area:"oc", address:trip.stay||""});
+    if(n===trip.days && trip.departTime) list.push({id:"__depart", title:"Khởi hành về nhà", time:trip.departTime, cat:"travel", area:"oc", address:trip.airport||""});
+    list.sort(sortStops);
+    h += `<div class="day"><div class="daydate"><div class="dow">${esc(fmt(dt,{weekday:"short"}))}</div><div class="num">${esc(fmt(dt,{day:"numeric"}))}</div><div class="mon">thg ${dt.getUTCMonth()+1}</div></div>
+      <div class="daybody" data-dropday="${n}"><div class="dayhead"><h2>${esc(dayLabel(n,true))}</h2>${canWrite?`<button class="addhere" type="button" data-addday="${n}">+ Thêm</button>`:""}</div>
+      <div class="stops">${list.length? list.map(stopRow).join("") : `<div class="empty">Chưa có kế hoạch. Ngày tự do, hoặc chọn một chỗ vui trong mục Nơi nên đi!</div>`}</div></div></div>`;
+  }
+  const loose = stops.filter(s=>!(s.day>=1 && s.day<=trip.days)).sort(sortStops);
+  if(loose.length || canWrite) h += `<div class="unsched" data-dropday="0"><h2>Ý tưởng, chưa xếp ngày</h2><div class="stops">${loose.length ? loose.map(stopRow).join("") : `<div class="empty">Kéo một địa điểm vào đây để bỏ khỏi ngày.</div>`}</div></div>`;
+  if(canWrite && stops.length) h = `<p class="draghint">Mẹo: giữ và kéo nút ⠿ để dời địa điểm sang ngày khác.</p>` + h;
+  $("#view-itinerary").innerHTML = h;
+}
+
+function renderExplore(){
+  const chips = (key, opts) => opts.map(([v,l])=>`<button class="chip" type="button" data-f="${key}" data-v="${v}" aria-pressed="${filter[key]===v}">${esc(l)}</button>`).join("");
+  const added = new Set(stops.map(s=>s.from).filter(Boolean));
+  const cats = ["all", ...Object.keys(CATS).filter(c=>places.some(p=>p.cat===c))];
+  const needle = q.trim().toLowerCase();
+  const match = p => !needle || [p.title,p.desc,p.address,p.tip].some(v=>String(v||"").toLowerCase().includes(needle));
+  const shown = places.filter(p => (filter.area==="all"||p.area===filter.area) && (filter.cat==="all"||p.cat===filter.cat) && match(p));
+  let h = `<div class="filters">${chips("area",[["all","Mọi nơi"],["oc","Orange County"],["la","Los Angeles"],["sd","San Diego"],["other","Nơi khác"]])}</div>
+    <div class="filters">${chips("cat",cats.map(c=>[c, c==="all"?"Tất cả loại":CATS[c]]))}</div>
+    <p class="count">${shown.length} / ${places.length} địa điểm</p>`;
+  if(!places.length) h += `<div class="empty">${placesLoaded?"Danh sách địa điểm đang trống. Bấm “+ Địa điểm mới” để thêm chỗ đầu tiên.":"Đang tải địa điểm…"}</div>`;
+  else if(!shown.length) h += `<div class="empty">Không tìm thấy địa điểm. Thử bộ lọc hoặc từ khóa khác.</div>`;
+  for(const area of ["oc","la","sd","other"]){
+    const list = shown.filter(p=>(AREAS[p.area]?p.area:"other")===area).sort((a,b)=>String(a.title).localeCompare(String(b.title)));
+    if(!list.length) continue;
+    const sub = {oc:"Gần chỗ ở. Phần lớn cách Anaheim dưới 45 phút.", la:"Khoảng 45 phút đến hơn 1 tiếng từ Anaheim, tùy kẹt xe. Nên đi sớm.", sd:"Nên đi trọn một ngày hoặc ngủ lại một đêm. Mỗi chiều khoảng 1,5 đến 2 tiếng từ Anaheim.", other:"Những chỗ khác gia đình tìm được."}[area];
+    h += `<h2 class="region-h">${AREAS[area]}</h2><p class="region-sub">${sub}</p>
+      <div class="grid">${list.map(p=>`<button class="card" type="button" data-sug="${esc(p.id)}"><div class="row"><span class="ico" aria-hidden="true">${ICONS[p.cat]||"⭐"}</span><span class="area ${area}">${esc(CATS[p.cat]||"Khác")}</span></div><h3>${esc(p.title)}</h3>${p.desc?`<p>${esc(p.desc)}</p>`:""}${p.drive?`<span class="drive">Lái xe: ${esc(p.drive)}</span>`:""}${p.family?'<span class="family">Gia đình thêm</span>':""}${added.has(p.id)?'<span class="added">✓ Đã có trong lịch trình</span>':""}</button>`).join("")}</div>`;
+  }
+  $("#exploreList").innerHTML = h;
+  $("#newPlace").hidden = !canWrite;
+}
+
+function dayOptions(sel, selected){
+  let o = `<option value="0">Chưa xếp ngày</option>`;
+  for(let n=1;n<=trip.days;n++) o += `<option value="${n}"${n===selected?" selected":""}>${esc(dayLabel(n,true))}</option>`;
+  sel.innerHTML = o;
+}
+
+function renderAll(){
+  renderFacts(); renderItinerary(); renderExplore();
+  const keep = Number($("#f-day").value||0);
+  dayOptions($("#f-day"), keep);
+  document.querySelector('[data-view="add"]').hidden = !canWrite;
+}
+
+function openSheet(html){ $("#sheetBody").innerHTML = `<button class="close" type="button" data-close aria-label="Close">×</button>` + html; $("#sheet").showModal(); }
+
+function openStop(id){
+  if(id==="__arrive"){ openSheet(`<h2 id="sheetTitle">Đến nơi ✈️</h2><dl><dt>Khi nào</dt><dd>${esc(fmtTime(trip.arriveTime))}, ${esc(fmt(dayDate(1),{weekday:"long"})+" "+dotDate(dayDate(1),true))}</dd>${trip.airport?`<dt>Sân bay</dt><dd>${esc(trip.airport)}</dd>`:""}${trip.stay?`<dt>Chỗ ở</dt><dd>${esc(trip.stay)} · <a href="${esc(mapUrl(trip.stay.replace(/^Nhà [^,]+,\s*/,"")))}" target="_blank" rel="noopener">Mở bản đồ</a></dd>`:""}</dl>${canWrite?'<p class="count">Đổi ngày giờ ở nút “Sửa thông tin chuyến đi”.</p>':""}`); return; }
+  if(id==="__depart"){ openSheet(`<h2 id="sheetTitle">Khởi hành về nhà ✈️</h2><dl><dt>Khi nào</dt><dd>${esc(fmtTime(trip.departTime))}, ${esc(fmt(dayDate(trip.days),{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}</dd>${trip.airport?`<dt>Sân bay</dt><dd>${esc(trip.airport)}</dd>`:""}</dl><div class="tip">Nhớ trả phòng, trả xe thuê và đến sân bay sớm khoảng 2 tiếng.</div>${canWrite?'<p class="count">Đổi ngày giờ ở nút “Sửa thông tin chuyến đi”.</p>':""}`); return; }
+  const s = stops.find(x=>x.id===id); if(!s) return;
+  const link = safeUrl(s.link);
+  const dayTxt = s.day>=1&&s.day<=trip.days ? dayLabel(s.day,true) : "Chưa xếp ngày";
+  openSheet(`<h2 id="sheetTitle">${esc(s.title)}</h2>
+    <div class="row"><span class="area ${AREAS[s.area]?esc(s.area):"other"}">${esc(AREAS[s.area]||"Nơi khác")}</span><span>${esc(CATS[s.cat]||"Khác")}</span></div>
+    <dl><dt>Khi nào</dt><dd>${esc(dayTxt)}${s.time?", lúc "+esc(fmtTime(s.time)):""}</dd>
+    ${s.address?`<dt>Ở đâu</dt><dd>${esc(s.address)} · <a href="${esc(mapUrl(s.address))}" target="_blank" rel="noopener">Mở bản đồ</a></dd>`:""}
+    ${link?`<dt>Trang web</dt><dd><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace(/^https:\/\//,""))}</a></dd>`:""}</dl>
+    ${s.desc?`<p>${esc(s.desc)}</p>`:""}
+    ${s.notes?`<div class="tip"><b>Ghi chú gia đình:</b> ${esc(s.notes)}</div>`:""}
+    ${canWrite?`<div class="actions"><button class="btn alt" type="button" data-edit="${esc(s.id)}">Sửa</button><button class="btn danger" type="button" data-del="${esc(s.id)}">Xóa</button></div>`:""}`);
+}
+
+function openSuggestion(id){
+  const s = places.find(x=>x.id===id); if(!s) return;
+  const sel = `<select id="sugDay" aria-label="Ngày">${(()=>{let o="";for(let n=1;n<=trip.days;n++)o+=`<option value="${n}">${esc(dayLabel(n,true))}</option>`;return o+`<option value="0">Chưa xếp ngày</option>`;})()}</select>`;
+  const already = stops.some(x=>x.from===s.id);
+  openSheet(`<h2 id="sheetTitle">${esc(s.title)}</h2>
+    <div class="row"><span class="area ${AREAS[s.area]?esc(s.area):"other"}">${esc(AREAS[s.area]||"Nơi khác")}</span><span>${esc(CATS[s.cat]||"Khác")}</span>${s.drive?`<span>Lái xe: ${esc(s.drive)}</span>`:""}${s.family?'<span class="family">Gia đình thêm</span>':""}</div>
+    ${s.desc?`<p>${esc(s.desc)}</p>`:""}${s.tip?`<div class="tip"><b>Mẹo:</b> ${esc(s.tip)}</div>`:""}
+    <dl>${s.address?`<dt>Ở đâu</dt><dd>${esc(s.address)} · <a href="${esc(mapUrl(s.address))}" target="_blank" rel="noopener">Mở bản đồ</a></dd>`:""}
+    ${safeUrl(s.link)?`<dt>Trang web</dt><dd><a href="${esc(safeUrl(s.link))}" target="_blank" rel="noopener">${esc(safeUrl(s.link).replace(/^https:\/\//,""))}</a></dd>`:""}</dl>
+    ${already?'<p class="added">✓ Đã có trong lịch trình</p>':""}
+    ${canWrite?`<div class="two">${sel}<button class="btn" type="button" data-addsug="${esc(s.id)}">Thêm vào lịch trình</button></div>
+    <div class="actions"><button class="btn alt" type="button" data-editplace="${esc(s.id)}">Sửa địa điểm</button><button class="btn danger" type="button" data-delplace="${esc(s.id)}">Xóa khỏi danh sách</button></div>`:""}`);
+}
+
+function fillForm(s){
+  $("#f-save").checked=false; $("#f-save-row").hidden = !!editingId;
+  $("#f-title").value=s.title||""; dayOptions($("#f-day"), s.day||0); $("#f-time").value=s.time||"";
+  $("#f-area").value=s.area||"oc"; $("#f-cat").value=s.cat||"other"; $("#f-address").value=s.address||"";
+  $("#f-desc").value=s.desc||""; $("#f-notes").value=s.notes||""; $("#f-link").value=s.link||"";
+}
+
+async function doSave(s, okMsg){
+  try{ await store.saveStop(s); toast(okMsg); return true; }
+  catch(e){ handleWriteError(e); return false; }
+}
+function handleWriteError(e){
+  if(e && e.code==="invalid_argument"){ canWrite=false; renderAll(); setStatus("Bạn có thể xem chuyến đi, nhưng chỉ người có quyền sửa mới thay đổi được.", true); }
+  else if(e && e.code==="quota_exceeded"){ toast("Đã đầy. Hãy xóa bớt vài mục trước."); }
+  else toast("Chưa lưu được. Kiểm tra kết nối rồi thử lại.");
+}
+
+document.addEventListener("click", async ev=>{
+  const t = ev.target.closest("button,[data-close]"); if(!t) return;
+  if(t.dataset.grip) return;
+  if(t.dataset.close!==undefined){ $("#sheet").close(); return; }
+  if(t.dataset.open){ openStop(t.dataset.open); return; }
+  if(t.dataset.sug){ openSuggestion(t.dataset.sug); return; }
+  if(t.dataset.f){ filter[t.dataset.f]=t.dataset.v; renderExplore(); return; }
+  if(t.dataset.addday){ editingId=null; fillForm({day:Number(t.dataset.addday), area:"oc", cat:"other"}); $("#addSubmit").textContent="Thêm vào chuyến đi"; $("#addCancel").hidden=true; location.hash="add"; setTimeout(()=>$("#f-title").focus(),0); return; }
+  if(t.dataset.addsug){
+    const s = places.find(x=>x.id===t.dataset.addsug), day = Number($("#sugDay").value); if(!s) return;
+    const ok = await doSave({id:newId("p"), title:s.title, day, time:"", area:s.area||"other", cat:s.cat||"other", address:s.address||"", desc:s.desc||"", notes:s.tip||"", link:safeUrl(s.link), from:s.id, createdAt:new Date().toISOString()}, day?`Đã thêm vào ${dotDate(dayDate(day))}`:"Đã thêm vào ý tưởng");
+    if(ok) $("#sheet").close(); return;
+  }
+  if(t.dataset.edit){ const s=stops.find(x=>x.id===t.dataset.edit); if(!s) return; editingId=s.id; fillForm(s); $("#addSubmit").textContent="Lưu thay đổi"; $("#addCancel").hidden=false; $("#sheet").close(); location.hash="add"; return; }
+  if(t.dataset.editplace){ const p=places.find(x=>x.id===t.dataset.editplace); if(p){ $("#sheet").close(); openPlaceForm(p); } return; }
+  if(t.dataset.delplace){
+    if(t.dataset.confirm!=="1"){ t.dataset.confirm="1"; t.textContent="Bấm lần nữa để xóa"; return; }
+    try{ await store.deletePlace(t.dataset.delplace); toast("Đã xóa khỏi danh sách"); $("#sheet").close(); }catch(e){ handleWriteError(e); }
+    return;
+  }
+  if(t.dataset.del){
+    if(t.dataset.confirm!=="1"){ t.dataset.confirm="1"; t.textContent="Bấm lần nữa để xóa"; return; }
+    try{ await store.deleteStop(t.dataset.del); toast("Đã xóa"); $("#sheet").close(); }catch(e){ handleWriteError(e); }
+  }
+});
+
+$("#addCancel").addEventListener("click", ()=>{ editingId=null; $("#addForm").reset(); $("#addSubmit").textContent="Thêm vào chuyến đi"; $("#addCancel").hidden=true; location.hash="itinerary"; });
+$("#addForm").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const prev = editingId ? stops.find(x=>x.id===editingId) : null;
+  const link = $("#f-link").value.trim();
+  const s = {...(prev||{}), id: editingId || ("p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
+    title:$("#f-title").value.trim(), day:Number($("#f-day").value), time:$("#f-time").value, area:$("#f-area").value, cat:$("#f-cat").value,
+    address:$("#f-address").value.trim(), desc:$("#f-desc").value.trim(), notes:$("#f-notes").value.trim(), link: safeUrl(link),
+    createdAt: prev?.createdAt || new Date().toISOString()};
+  if(!s.title) return;
+  if(link && !s.link){ toast("Trang web phải bắt đầu bằng https://"); return; }
+  $("#addSubmit").disabled = true;
+  if(!editingId && $("#f-save").checked){
+    const pid = newId("fam-");
+    try{ await store.savePlace({id:pid, title:s.title, area:s.area, cat:s.cat, address:s.address, drive:"", desc:s.desc, tip:"", link:s.link, family:true, createdAt:s.createdAt}); s.from = pid; }
+    catch(e){ handleWriteError(e); $("#addSubmit").disabled = false; return; }
+  }
+  const ok = await doSave(s, editingId ? "Đã lưu" : (s.day?`Đã thêm vào ${dotDate(dayDate(s.day))}`:"Đã thêm vào ý tưởng"));
+  $("#addSubmit").disabled = false;
+  if(ok){ editingId=null; $("#addForm").reset(); $("#addSubmit").textContent="Thêm vào chuyến đi"; $("#addCancel").hidden=true; location.hash="itinerary"; }
+});
+
+$("#editTrip").addEventListener("click", ()=>{ $("#t-start").value=trip.start; $("#t-end").value=trip.end; $("#t-dtime").value=trip.departTime||""; $("#t-atime").value=trip.arriveTime||""; $("#t-stay").value=trip.stay; $("#t-air").value=trip.airport; $("#tripDlg").showModal(); });
+$("#tripForm").addEventListener("submit", async ev=>{
+  if(ev.submitter && ev.submitter.value==="cancel") return;
+  ev.preventDefault();
+  const st = $("#t-start").value||trip.start, en = $("#t-end").value||trip.end;
+  if(en < st){ toast("Ngày về phải sau ngày đến"); return; }
+  const next = {start:st, end:en, arriveTime:$("#t-atime").value, departTime:$("#t-dtime").value, who:trip.who||"", stay:$("#t-stay").value.trim(), airport:$("#t-air").value.trim()};
+  next.placeholders = ["stay"].filter(k => !next[k]);
+  const toUTC = x => { const [y,m,d] = x.split("-").map(Number); return Date.UTC(y,m-1,d); };
+  const delta = Math.round((toUTC(trip.start) - toUTC(st))/864e5);
+  try{
+    await store.saveTrip(next);
+    if(delta){ for(const x of stops.filter(x=>x.day>=1)){ await store.saveStop({...x, day: x.day + delta}); } }
+    $("#tripDlg").close(); toast("Đã lưu thông tin chuyến đi");
+  }catch(e){ $("#tripDlg").close(); handleWriteError(e); }
+});
+
+function openPlaceForm(p){
+  editingPlace = p ? p.id : null;
+  $("#placeTitle").textContent = p ? "Sửa địa điểm" : "Địa điểm mới";
+  $("#pl-title").value=p?.title||""; $("#pl-area").value=p?.area||"oc"; $("#pl-cat").value=p?.cat||"other";
+  $("#pl-address").value=p?.address||""; $("#pl-drive").value=p?.drive||""; $("#pl-desc").value=p?.desc||""; $("#pl-tip").value=p?.tip||""; $("#pl-link").value=p?.link||"";
+  $("#placeDlg").showModal(); setTimeout(()=>$("#pl-title").focus(),0);
+}
+$("#newPlace").addEventListener("click", ()=>openPlaceForm(null));
+$("#placeCancel").addEventListener("click", ()=>$("#placeDlg").close());
+$("#placeForm").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const prev = editingPlace ? places.find(x=>x.id===editingPlace) : null;
+  const link = $("#pl-link").value.trim();
+  if(link && !safeUrl(link)){ toast("Trang web phải bắt đầu bằng https://"); return; }
+  const p = {...(prev||{family:true, createdAt:new Date().toISOString()}), id: editingPlace || newId("fam-"),
+    title:$("#pl-title").value.trim(), area:$("#pl-area").value, cat:$("#pl-cat").value, address:$("#pl-address").value.trim(),
+    drive:$("#pl-drive").value.trim(), desc:$("#pl-desc").value.trim(), tip:$("#pl-tip").value.trim(), link:safeUrl(link)};
+  if(!p.title) return;
+  $("#placeSubmit").disabled = true;
+  try{ await store.savePlace(p); $("#placeDlg").close(); toast(prev ? "Đã cập nhật địa điểm" : "Đã thêm vào danh sách địa điểm"); }
+  catch(e){ $("#placeDlg").close(); handleWriteError(e); }
+  $("#placeSubmit").disabled = false;
+});
+$("#q").addEventListener("input", ev=>{ q = ev.target.value; renderExplore(); });
+$("#pl-cat").innerHTML = Object.entries(CATS).map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
+$("#f-cat").innerHTML = Object.entries(CATS).map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
+
+// ---- drag to another day (pointer events: mouse and touch) ----
+let drag = null;
+function dropTargetAt(x, y){
+  const el = document.elementFromPoint(x, y);
+  return el ? el.closest("[data-dropday]") : null;
+}
+function clearDrop(){ document.querySelectorAll(".drop-on").forEach(e=>e.classList.remove("drop-on")); }
+document.addEventListener("pointerdown", ev=>{
+  const g = ev.target.closest("[data-grip]"); if(!g || !canWrite) return;
+  const s = stops.find(x=>x.id===g.dataset.grip); if(!s) return;
+  ev.preventDefault();
+  const wrap = g.closest(".stopwrap"), r = wrap.getBoundingClientRect();
+  const ghost = wrap.cloneNode(true); ghost.classList.add("ghost");
+  ghost.style.width = r.width+"px"; ghost.style.left = r.left+"px"; ghost.style.top = r.top+"px";
+  document.body.appendChild(ghost); wrap.classList.add("dragging-src"); document.body.classList.add("is-dragging");
+  drag = {id:s.id, from:s.day||0, ghost, dx:ev.clientX-r.left, dy:ev.clientY-r.top, target:null, x:ev.clientX, y:ev.clientY, raf:0, pid:ev.pointerId};
+  try{ g.setPointerCapture(ev.pointerId); }catch(e){}
+  const tick = ()=>{ if(!drag) return;
+    const edge = 90, bottomEdge = innerHeight - 140;
+    if(drag.y < edge) window.scrollBy(0, -Math.ceil((edge-drag.y)/6));
+    else if(drag.y > bottomEdge) window.scrollBy(0, Math.ceil((drag.y-bottomEdge)/6));
+    updateTarget(); drag.raf = requestAnimationFrame(tick); };
+  drag.raf = requestAnimationFrame(tick);
+});
+function updateTarget(){
+  const t = dropTargetAt(drag.x, drag.y);
+  if(t !== drag.target){ clearDrop(); drag.target = t; if(t) t.classList.add("drop-on"); }
+}
+document.addEventListener("pointermove", ev=>{
+  if(!drag || ev.pointerId!==drag.pid) return;
+  ev.preventDefault();
+  drag.x = ev.clientX; drag.y = ev.clientY;
+  drag.ghost.style.left = (ev.clientX - drag.dx)+"px"; drag.ghost.style.top = (ev.clientY - drag.dy)+"px";
+}, {passive:false});
+async function endDrag(ev, cancel){
+  if(!drag || (ev && ev.pointerId!==drag.pid)) return;
+  const d = drag; drag = null;
+  cancelAnimationFrame(d.raf); d.ghost.remove(); clearDrop(); document.body.classList.remove("is-dragging");
+  document.querySelectorAll(".dragging-src").forEach(e=>e.classList.remove("dragging-src"));
+  const t = cancel ? null : dropTargetAt(d.x, d.y);
+  if(!t) return;
+  const day = Number(t.dataset.dropday);
+  if(day === d.from) return;
+  const s = stops.find(x=>x.id===d.id); if(!s) return;
+  window.__justDragged = Date.now();
+  await doSave({...s, day}, day ? `Đã dời sang ${dayLabel(day,true)}` : "Đã chuyển vào ý tưởng");
+}
+document.addEventListener("pointerup", ev=>endDrag(ev,false));
+document.addEventListener("pointercancel", ev=>endDrag(ev,true));
+document.addEventListener("keydown", ev=>{ if(ev.key==="Escape" && drag) endDrag(null,true); });
+
+function route(){
+  let v = (location.hash||"#itinerary").slice(1);
+  if(!["itinerary","explore","add"].includes(v) || (v==="add"&&!canWrite)) v="itinerary";
+  if(route._v && route._v!==v) window.scrollTo(0,0);
+  route._v = v;
+  for(const x of ["itinerary","explore","add"]) $("#view-"+x).hidden = x!==v;
+  document.querySelectorAll(".tabs a").forEach(a=>{ if(a.dataset.view===v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+}
+window.addEventListener("hashchange", route);
+
+// ---- storage: shared db when available, this-device storage otherwise ----
+function localStore(){
+  const KEY="socal-trip-v1";
+  const read=()=>{ try{ return JSON.parse(localStorage.getItem(KEY))||null; }catch(e){ return null; } };
+  const write=()=>{ try{ localStorage.setItem(KEY, JSON.stringify({trip, stops, places})); }catch(e){} };
+  const saved=read(); if(saved){ trip=norm(saved.trip); stops=Array.isArray(saved.stops)?saved.stops:[]; if(Array.isArray(saved.places)) places=saved.places; }
+  placesLoaded = true;
+  return {
+    saveStop:async s=>{ stops=stops.filter(x=>x.id!==s.id).concat([s]); write(); renderAll(); },
+    deleteStop:async id=>{ stops=stops.filter(x=>x.id!==id); write(); renderAll(); },
+    saveTrip:async t=>{ trip=norm({...trip,...t}); write(); renderAll(); },
+    savePlace:async p=>{ places=places.filter(x=>x.id!==p.id).concat([p]); write(); renderAll(); },
+    deletePlace:async id=>{ places=places.filter(x=>x.id!==id); write(); renderAll(); }
+  };
+}
+
+async function init(){
+  renderAll(); route();
+  const cfg = window.TRIP_CONFIG || {};
+  if(!window.supabase || !cfg.url || !cfg.anonKey){ $("#gateMsg").textContent = "Trang chưa được cài đặt xong (thiếu cấu hình Supabase)."; return; }
+  const sb = window.supabase.createClient(cfg.url, cfg.anonKey, {auth:{persistSession:true, detectSessionInUrl:true, flowType:"pkce"}});
+  const gate = $("#gate"), note = $("#gateNote");
+  const showNote = (msg, cls) => { note.textContent = msg; note.className = cls||""; note.hidden = !msg; };
+  $("#loginForm").addEventListener("submit", async ev=>{
+    ev.preventDefault();
+    const email = $("#g-email").value.trim().toLowerCase(); if(!email) return;
+    $("#g-send").disabled = true;
+    const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}});
+    $("#g-send").disabled = false;
+    if(error) showNote(error.status===429 ? "Gửi quá nhiều lần. Đợi vài phút rồi thử lại." : "Chưa gửi được: " + error.message, "err");
+    else showNote("Đã gửi! Mở email " + email + " và bấm vào link để vào app. Nhớ xem cả thư mục Spam.", "ok");
+  });
+  $("#logout").addEventListener("click", async ()=>{ await sb.auth.signOut(); location.reload(); });
+
+  let started = false;
+  async function start(session){
+    if(started) return; started = true;
+    const email = (session.user.email||"").toLowerCase();
+    const {data: mem, error: memErr} = await sb.from("members").select("email").eq("email", email).maybeSingle();
+    if(memErr || !mem){
+      started = false;
+      $("#gateMsg").textContent = "Email " + email + " chưa được mời vào chuyến đi. Nhờ người tổ chức thêm email này, rồi đăng nhập lại.";
+      showNote("", ""); $("#loginForm .field").hidden = true; $("#g-send").textContent = "Đăng nhập bằng email khác";
+      $("#g-send").type = "button"; $("#g-send").onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
+      return;
+    }
+    gate.hidden = true; $("#logout").hidden = false;
+    const up = (table, id, data) => sb.from(table).upsert({id, data}).then(r=>{ if(r.error) throw {code: r.error.code==="42501" ? "invalid_argument" : "unavailable", message:r.error.message}; });
+    const del = (table, id) => sb.from(table).delete().eq("id", id).then(r=>{ if(r.error) throw {code:"unavailable", message:r.error.message}; });
+    store = {
+      saveStop: s => { const {id, ...body} = s; stops = stops.filter(x=>x.id!==id).concat([s]); renderAll(); return up("stops", id, body); },
+      deleteStop: id => { stops = stops.filter(x=>x.id!==id); renderAll(); return del("stops", id); },
+      saveTrip: t => { trip = norm(t); renderAll(); return up("trip", "info", t); },
+      savePlace: p => { const {id, ...body} = p; places = places.filter(x=>x.id!==id).concat([p]); renderExplore(); return up("places", id, body); },
+      deletePlace: id => { places = places.filter(x=>x.id!==id); renderExplore(); return del("places", id); }
+    };
+    places = []; placesLoaded = false; renderAll(); route();
+    async function loadAll(){
+      const [t, st, pl] = await Promise.all([sb.from("trip").select("id,data"), sb.from("stops").select("id,data"), sb.from("places").select("id,data")]);
+      if(t.error || st.error || pl.error){ setStatus("Không tải được lịch trình. Kiểm tra kết nối rồi mở lại trang.", true); return; }
+      const info = (t.data||[]).find(r=>r.id==="info");
+      trip = norm(info ? info.data : DEFAULT_TRIP);
+      stops = (st.data||[]).map(r=>({id:r.id, ...r.data}));
+      places = (pl.data||[]).map(r=>({id:r.id, ...r.data})); placesLoaded = true;
+      setStatus(""); renderAll(); route();
+    }
+    await loadAll();
+    const apply = (table, payload) => {
+      const row = payload.new && payload.new.id ? payload.new : null, oldId = payload.old && payload.old.id;
+      if(table==="trip"){ if(row && row.id==="info"){ trip = norm(row.data); } }
+      else {
+        const list = table==="stops" ? stops : places;
+        let next = list.filter(x=>x.id!==(row ? row.id : oldId));
+        if(row && payload.eventType!=="DELETE") next = next.concat([{id:row.id, ...row.data}]);
+        if(table==="stops") stops = next; else places = next;
+      }
+      if(!drag) { renderAll(); route(); }
+    };
+    sb.channel("trip-live")
+      .on("postgres_changes", {event:"*", schema:"public", table:"stops"}, p=>apply("stops", p))
+      .on("postgres_changes", {event:"*", schema:"public", table:"places"}, p=>apply("places", p))
+      .on("postgres_changes", {event:"*", schema:"public", table:"trip"}, p=>apply("trip", p))
+      .subscribe();
+    document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && !drag) loadAll(); });
+  }
+  const {data:{session}} = await sb.auth.getSession();
+  if(session) start(session);
+  sb.auth.onAuthStateChange((evt, sess)=>{ if(sess && (evt==="SIGNED_IN" || evt==="INITIAL_SESSION")) start(sess); });
+}
+init();
+})();
+</script>
+
+</body>
+</html>
