@@ -204,9 +204,11 @@ dialog::backdrop{background:rgba(43,33,64,.45)}
 <div class="gate" id="gate">
   <form class="card2" id="loginForm">
     <h1>Chuyến đi gia đình ☀️</h1>
-    <p id="gateMsg">Nhập email của bạn. Chúng tôi sẽ gửi một đường link để đăng nhập, không cần mật khẩu.</p>
+    <p id="gateMsg">Đăng nhập bằng email và mật khẩu người tổ chức đã gửi cho bạn. Chỉ cần đăng nhập một lần trên mỗi máy.</p>
     <div class="field"><label for="g-email">Email</label><input id="g-email" type="email" required autocomplete="email" placeholder="ten@gmail.com"></div>
-    <button class="btn" type="submit" id="g-send">Gửi link đăng nhập</button>
+    <div class="field" id="g-pass-row"><label for="g-pass">Mật khẩu</label><input id="g-pass" type="password" required autocomplete="current-password"></div>
+    <button class="btn" type="submit" id="g-send">Đăng nhập</button>
+    <button class="logout" type="button" id="g-magic" style="justify-self:start;margin:0">Quên mật khẩu? Gửi link đăng nhập qua email</button>
     <p id="gateNote" hidden></p>
   </form>
 </div>
@@ -675,17 +677,25 @@ async function init(){
   renderAll(); route();
   const cfg = window.TRIP_CONFIG || {};
   if(!window.supabase || !cfg.url || !cfg.anonKey){ $("#gateMsg").textContent = "Trang chưa được cài đặt xong (thiếu cấu hình Supabase)."; return; }
-  const sb = window.supabase.createClient(cfg.url, cfg.anonKey, {auth:{persistSession:true, detectSessionInUrl:true, flowType:"pkce"}});
+  const baseUrl = String(cfg.url).trim().replace(/\/(rest|auth)\/v1\/?$/,"").replace(/\/+$/,"");
+  const sb = window.supabase.createClient(baseUrl, String(cfg.anonKey).trim(), {auth:{persistSession:true, detectSessionInUrl:true, flowType:"pkce"}});
   const gate = $("#gate"), note = $("#gateNote");
   const showNote = (msg, cls) => { note.textContent = msg; note.className = cls||""; note.hidden = !msg; };
   $("#loginForm").addEventListener("submit", async ev=>{
     ev.preventDefault();
-    const email = $("#g-email").value.trim().toLowerCase(); if(!email) return;
-    $("#g-send").disabled = true;
-    const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}});
+    const email = $("#g-email").value.trim().toLowerCase(), password = $("#g-pass").value; if(!email || !password) return;
+    $("#g-send").disabled = true; showNote("", "");
+    const {data, error} = await sb.auth.signInWithPassword({email, password});
     $("#g-send").disabled = false;
-    if(error) showNote(error.status===429 ? "Gửi quá nhiều lần. Đợi vài phút rồi thử lại." : "Chưa gửi được: " + error.message, "err");
-    else showNote("Đã gửi! Mở email " + email + " và bấm vào link để vào app. Nhớ xem cả thư mục Spam.", "ok");
+    if(error) showNote(/invalid/i.test(error.message) ? "Email hoặc mật khẩu chưa đúng." : "Chưa đăng nhập được: " + error.message, "err");
+    else if(data && data.session) start(data.session);
+  });
+  $("#g-magic").addEventListener("click", async ()=>{
+    const email = $("#g-email").value.trim().toLowerCase();
+    if(!email){ showNote("Nhập email trước, rồi bấm lại.", "err"); return; }
+    const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname, shouldCreateUser:false}});
+    if(error) showNote(error.status===429 ? "Đã gửi quá nhiều email. Đợi khoảng 1 tiếng rồi thử lại, hoặc nhờ người tổ chức đặt lại mật khẩu." : "Chưa gửi được: " + error.message, "err");
+    else showNote("Đã gửi link tới " + email + ". Nhớ xem cả thư mục Spam.", "ok");
   });
   $("#logout").addEventListener("click", async ()=>{ await sb.auth.signOut(); location.reload(); });
 
@@ -697,7 +707,7 @@ async function init(){
     if(memErr || !mem){
       started = false;
       $("#gateMsg").textContent = "Email " + email + " chưa được mời vào chuyến đi. Nhờ người tổ chức thêm email này, rồi đăng nhập lại.";
-      showNote("", ""); $("#loginForm .field").hidden = true; $("#g-send").textContent = "Đăng nhập bằng email khác";
+      showNote("", ""); document.querySelectorAll("#loginForm .field, #g-magic").forEach(e=>e.hidden = true); $("#g-send").textContent = "Đăng nhập bằng email khác";
       $("#g-send").type = "button"; $("#g-send").onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
       return;
     }
