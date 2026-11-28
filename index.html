@@ -9,7 +9,39 @@
 <title>SoCal Family Trip 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}/* Compact phone cards */
+@media (max-width:640px){
+  .day{margin-bottom:2px}
+  .daydate{padding:4px 0;border-radius:14px}
+  .daydate .num{font-size:20px}
+  .daydate .dow,.daydate .mon{font-size:10px}
+  .daybody{padding:0 0 12px 12px}
+  .dayhead{margin-bottom:6px}
+  .dayhead h2{font-size:17px}
+  .dayhead .addhere{min-height:34px;padding:4px 12px}
+  .stops{gap:6px}
+  .stop{grid-template-columns:auto 1fr;gap:0 8px;padding:8px 12px;min-height:0;border-radius:14px;box-shadow:0 2px 0 var(--line)}
+  .stop .time{grid-column:auto;grid-row:1 / span 2;align-self:center;font-size:12px;min-width:40px}
+  .stop .t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stop .meta{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stop > .area{display:none}
+  .stop > span:nth-child(2){min-width:0}
+  .grip{width:30px;font-size:16px;border-radius:12px}
+  .empty{padding:6px 12px;font-size:13px}
+  .empty .long{display:none}
+  .grid{gap:8px}
+  .card{grid-template-columns:auto 1fr;grid-template-areas:"ico title" "ico desc" "ico foot";gap:0 12px;padding:10px 12px;border-radius:16px;box-shadow:0 2px 0 var(--line);align-items:center}
+  .card .row{grid-area:ico;display:block}
+  .card .row .area{display:none}
+  .card .ico{font-size:26px}
+  .card h3{grid-area:title;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .card p{grid-area:desc;font-size:13px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+  .card .drive,.card .family,.card .added{grid-column:2;font-size:11px;padding-top:2px;justify-self:start}
+  .card .family,.card .added{padding:1px 8px;margin-top:3px}
+  .region-h{font-size:21px;margin:16px 0 2px}
+  .region-sub{font-size:13px;margin-bottom:8px}
+}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 </head>
@@ -411,7 +443,7 @@ function renderItinerary(){
     list.sort(sortStops);
     h += `<div class="day"><div class="daydate"><div class="dow">${esc(fmt(dt,{weekday:"short"}))}</div><div class="num">${esc(fmt(dt,{day:"numeric"}))}</div><div class="mon">thg ${dt.getUTCMonth()+1}</div></div>
       <div class="daybody" data-dropday="${n}"><div class="dayhead"><h2>${esc(dayLabel(n,true))}</h2>${canWrite?`<button class="addhere" type="button" data-addday="${n}">+ Thêm</button>`:""}</div>
-      <div class="stops">${list.length? list.map(stopRow).join("") : `<div class="empty">Chưa có kế hoạch. Ngày tự do, hoặc chọn một chỗ vui trong mục Nơi nên đi!</div>`}</div></div></div>`;
+      <div class="stops">${list.length? list.map(stopRow).join("") : `<div class="empty">Chưa có kế hoạch.<span class="long"> Ngày tự do, hoặc chọn một chỗ vui trong mục Nơi nên đi!</span></div>`}</div></div></div>`;
   }
   const loose = stops.filter(s=>!(s.day>=1 && s.day<=trip.days)).sort(sortStops);
   if(loose.length || canWrite) h += `<div class="unsched" data-dropday="0"><h2>Ý tưởng, chưa xếp ngày</h2><div class="stops">${loose.length ? loose.map(stopRow).join("") : `<div class="empty">Kéo một địa điểm vào đây để bỏ khỏi ngày.</div>`}</div></div>`;
